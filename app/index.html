@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Timegrapher</title>
+  <link rel="icon" type="image/png" href="/timegrapher.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="identity">
+        <span class="watch-icon" aria-hidden="true"><span></span></span>
+        <h1>Timegrapher</h1>
+      </div>
+      <div class="session-controls" aria-label="Measurement controls">
+        <div class="source-options" role="group" aria-label="Signal source">
+          <button id="demo-source" type="button" aria-pressed="false">Demo</button>
+          <button id="live-source" type="button" aria-pressed="true">Microphone</button>
+        </div>
+        <button id="run" class="run-button" type="button"><span class="run-icon" aria-hidden="true"></span><span id="run-label">Cancel</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="readings" aria-label="Watch measurements">
+      <article class="reading rate">
+        <h2>Rate</h2>
+        <p><span id="rate" class="value">—</span><span class="unit">s/d</span></p>
+        <span class="reading-caption" id="rate-caption">Daily gain or loss</span>
+      </article>
+      <article class="reading">
+        <h2>Amplitude</h2>
+        <p><span id="amplitude" class="value">—</span><span class="unit degree">°</span></p>
+        <span class="reading-caption" id="amplitude-caption">Balance swing</span>
+      </article>
+      <article class="reading">
+        <h2>Beat error</h2>
+        <p><span id="beat-error" class="value">—</span><span class="unit">ms</span></p>
+        <span class="reading-caption">Tick–tock asymmetry</span>
+      </article>
+      <article class="reading">
+        <h2>Beat rate</h2>
+        <p><span id="beat-rate" class="value">—</span><span class="unit">vph</span></p>
+        <span class="reading-caption" id="beat-rate-caption">Detecting beat rate</span>
+      </article>
+    </section>
+
+    <div class="measurement-layout">
+      <div class="plot-panels">
+        <section class="panel trace-panel" aria-labelledby="trace-title">
+          <div class="panel-header trace-header">
+            <div><h2 id="trace-title">Timing trace</h2><p>Rising means gaining time · Falling means losing time</p></div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="dot tick"></i>Tick</span><span><i class="dot tock"></i>Tock</span><span><i class="dot scatter"></i>Outlier</span>
+            </div>
+          </div>
+          <div class="chart">
+            <canvas id="trace" role="img" aria-label="Tick and tock timing over the last 24 seconds. Time runs from left to right. Rising strands mean the watch gains time. Falling strands mean it loses time."></canvas>
+            <div id="trace-empty" class="chart-empty">Listening for a steady beat…</div>
+          </div>
+          <div class="trace-footer" id="trace-count">0 detected beats</div>
+        </section>
+
+        <section class="panel scope-panel" aria-labelledby="scope-title">
+          <div class="panel-header">
+            <div><h2 id="scope-title">Oscilloscope</h2><p id="scope-mode">3–12 kHz band-pass · Untriggered</p></div>
+          </div>
+          <div class="chart scope-chart">
+            <canvas id="scope" role="img" aria-label="Filtered watch audio. The tick reference is at 0 milliseconds. Markers distinguish measured pulses, alignment from an impact, and estimated positions."></canvas>
+            <div id="scope-empty" class="chart-empty">Waiting for audio…</div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="panel settings" aria-labelledby="settings-title">
+        <div class="panel-header"><h2 id="settings-title">Measurement settings</h2></div>
+        <div class="setting-fields">
+          <div class="field">
+            <label for="microphone">Microphone input</label>
+            <select id="microphone"><option value="">System default</option></select>
+            <small id="microphone-hint">Start a microphone session to reveal input names.</small>
+          </div>
+          <div class="field">
+            <label for="target-beat-rate">Expected beat rate</label>
+            <select id="target-beat-rate"><option value="0">Auto detect</option></select>
+          </div>
+          <div class="field">
+            <label for="lift-angle">Lift angle</label>
+            <select id="lift-angle" aria-describedby="lift-hint">
+              <option value="44">44°</option>
+              <option value="48">48°</option>
+              <option value="49">49°</option>
+              <option value="50">50°</option>
+              <option value="51">51°</option>
+              <option value="52" selected>52° (default)</option>
+              <option value="53">53°</option>
+              <option value="54">54°</option>
+              <option value="custom">Custom angle…</option>
+            </select>
+            <div class="input-unit" id="custom-angle-field" hidden><input id="custom-angle" aria-label="Custom lift angle in degrees" type="number" min="10" max="90" step="0.1" value="52" aria-describedby="lift-hint"><span aria-hidden="true">°</span></div>
+            <small id="lift-hint">Use the angle specified for your caliber.</small>
+          </div>
+        </div>
+        <div class="signal">
+          <div class="signal-header"><h3><label for="input-level">Input level</label></h3><span id="level-value">— dBFS</span></div>
+          <meter id="input-level" min="-66" max="0" value="-66" low="-52" high="-5" optimum="-18"></meter>
+          <div class="signal-message" id="signal-message" data-state="searching" role="status"><i class="dot" aria-hidden="true"></i><span id="signal-text">Opening audio input…</span></div>
+          <div id="gain-setting" class="gain-setting" hidden>
+            <label class="gain-label"><input type="checkbox" id="auto-gain" aria-describedby="gain-detail"> Automatic input gain</label>
+            <small id="gain-detail" role="status">Adjusts system microphone volume during measurement.</small>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <footer class="workspace-footer"><span>Audio is processed locally</span><span id="session-detail">Microphone source</span></footer>
+  </main>
+</body>
+</html>
